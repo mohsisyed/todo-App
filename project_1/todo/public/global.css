@@ -1,0 +1,244 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap");
+
+:root {
+    --bg: #eef2ef;
+    --surface: #ffffff;
+    --ink: #1c2622;
+    --muted: #66726c;
+    --line: #d8dfdb;
+    --accent: #2f6b57;
+    --accent-dark: #255746;
+    --danger: #b3261e;
+    --radius: 10px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+}
+
+/* Navbar */
+nav {
+    background: var(--accent);
+    color: #fff;
+    padding: 1rem 1.5rem;
+}
+
+nav h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+/* Add Todo Form */
+body > form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+    max-width: 720px;
+    margin: 2rem auto 1rem;
+    padding: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+input[type="text"],
+textarea {
+    font: inherit;
+    color: inherit;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+body > form input[type="text"] {
+    flex: 1 1 220px;
+}
+
+body > form textarea {
+    flex: 2 1 280px;
+    resize: vertical;
+}
+
+/* Buttons */
+input[type="submit"],
+button {
+    font: inherit;
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+input[type="submit"] {
+    background: var(--accent);
+    color: #fff;
+}
+
+input[type="submit"]:hover {
+    background: var(--accent-dark);
+}
+
+:is(input, textarea, button):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Search Bar */
+.search-container {
+    max-width: 720px;
+    margin: 1rem auto;
+    padding: 0 1rem;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#searchInput::placeholder {
+    color: var(--muted);
+}
+
+#searchInput:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(47, 107, 87, 0.12);
+}
+
+/* Todo List */
+.todo-container {
+    max-width: 720px;
+    margin: 0 auto 3rem;
+    padding: 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.todo {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+}
+
+.todo h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.1rem;
+}
+
+.todo p {
+    margin: 0 0 0.5rem;
+}
+
+.todo p:last-of-type {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+/* Edit and Remove Buttons */
+.todo button {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink);
+    padding: 0.35rem 0.8rem;
+    font-size: 0.875rem;
+    margin-right: 0.25rem;
+}
+
+.todo button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.todo button:last-of-type:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+/* Edit Popup */
+.update-todo {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 480px);
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 100vmax rgba(20, 30, 26, 0.5), 0 12px 32px rgba(0, 0, 0, 0.25);
+    z-index: 10;
+}
+
+.update-todo form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.update-todo textarea {
+    resize: vertical;
+}
+
+.update-todo p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.update-todo > button {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.update-todo > button:hover {
+    border-color: var(--ink);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    body > form {
+        margin: 1rem;
+    }
+
+    .search-container {
+        margin: 1rem auto;
+    }
+
+    .todo-container {
+        padding: 0 1rem;
+    }
+}
+
+/* Reduce Motion */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
