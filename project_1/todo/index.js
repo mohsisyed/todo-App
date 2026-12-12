@@ -1,95 +1,130 @@
-import express from "express";
-import dotenv from "dotenv/config";
-import mongoose from "mongoose";
 
-// instantiate express
+import "dotenv/config";
+import express from "express";
+import mongoose from "mongoose";
+import path from "node:path";
+
 const app = express();
 
-// config ejs
+// EJS configuration
 app.set("view engine", "ejs");
+app.set("views", path.join(process.cwd(), "views"));
 
-// Serve static files from the "public" directory
-app.use(express.static("public"));
+// Middleware
+app.use(express.static(path.join(process.cwd(), "public")));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 
+// MongoDB connection
+let connectionPromise;
+
+async function connectDB() {
+    if (!process.env.MONGO_URL) {
+        throw new Error("MONGO_URL environment variable is missing");
+    }
+
+    if (mongoose.connection.readyState === 1) {
+        return;
+    }
+
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(process.env.MONGO_URL)
+            .catch((err) => {
+                connectionPromise = null;
+                throw err;
+            });
+    }
+
+    await connectionPromise;
+}
+
+// Connect before handling requests
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        console.error("MongoDB connection error:", err);
+        res.status(500).send("Database connection failed");
+    }
+});
+
+// Todo schema
 const todoSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  description: {
-    type: String,
-    default: "",
-    trim: true,
-  },
-  date: {
-    type: Date,
-    default: Date.now,
-  },
+    title: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    description: {
+        type: String,
+        default: "",
+        trim: true
+    },
+    date: {
+        type: Date,
+        default: Date.now
+    }
 });
 
-const Todo = mongoose.model("Todo", todoSchema);
+const Todo = mongoose.models.Todo ||
+    mongoose.model("Todo", todoSchema);
 
-// api endpoints
+// Read todos
 app.get("/", async (req, res) => {
-  const todos = await Todo.find();
-  res.render("index", { todos });
+    try {
+        const todos = await Todo.find();
+        res.render("index", { todos });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Error loading todos");
+    }
 });
 
-app.get("/create", async (req, res) => {
-  const todo = {
-    title: req.body.title,
-    description: "somedescription....",
-  };
-
-  await Todo.create(todo);
-  res.json("todo created");
-}); 
-
-
-
-// 2. Create
+// Create todo
 app.post("/todo", async (req, res) => {
-  await Todo.create({
-    title: req.body.title?.trim(),
-    description: req.body.description?.trim(),
-  });
-  res.redirect("/");
+    try {
+        await Todo.create({
+            title: req.body.title?.trim(),
+            description: req.body.description?.trim()
+        });
+
+        res.redirect("/");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Error creating todo");
+    }
 });
 
-// Update Todo
+// Update todo
 app.post("/todo/:id", async (req, res) => {
-  try {
-    await Todo.findByIdAndUpdate(req.params.id, {
-      title: req.body.title?.trim(),
-      description: req.body.description?.trim(),
-    });
-    res.redirect("/");
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("Error updating todo");
-  }
+    try {
+        await Todo.findByIdAndUpdate(
+            req.params.id,
+            {
+                title: req.body.title?.trim(),
+                description: req.body.description?.trim()
+            },
+            { runValidators: true }
+        );
+
+        res.redirect("/");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Error updating todo");
+    }
 });
 
-// Delete Todo
+// Delete todo
 app.delete("/todo/:id", async (req, res) => {
-  try {
-    await Todo.findByIdAndDelete(req.params.id);
-    res.status(200).json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
+    try {
+        await Todo.findByIdAndDelete(req.params.id);
+        res.status(200).json({ success: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false });
+    }
 });
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("connected to database");
-
-    app.listen(4000, () =>
-      console.log(`Server is running at http://localhost:4000`),
-    );
-  })
-  .catch((e) => console.error(`${e}: error while connecting to database`));
+// Export Express application for Vercel
+export default app;
