@@ -3,71 +3,129 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>todo</title>
+    <title>ToDo App</title>
     <link rel="stylesheet" href="/global.css">
 </head>
 <body>
-
     <%- include('partials/navbar') %>
 
-    <form action="/todo" method="post">
-        <input type="text" name="title" placeholder="title" required>
-        <textarea name="description" placeholder="description" rows="3" cols="40"></textarea>
-        <input type="submit" value="Add Todo">
-    </form>
+    <div class="layout">
+        <!-- Control deck: add + search -->
+        <aside class="deck">
+            <section class="panel">
+                <h2>New todo</h2>
+                <form class="add-form" action="/todo" method="post">
+                    <input type="text" name="title" placeholder="Title" required>
+                    <textarea name="description" placeholder="Description" rows="4"></textarea>
+                    <button type="submit" class="btn btn-primary">Add Todo</button>
+                </form>
+            </section>
 
-    <div class="search-container">
-        <input type="text" id="searchInput" placeholder="Search todos...">
+            <section class="panel">
+                <h2>Search</h2>
+                <form class="search-form" action="/" method="get">
+                    <input type="search" name="q" value="<%= q %>" placeholder="Title or description..." aria-label="Search todos">
+                    <div class="actions">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        <% if (q) { %>
+                            <a href="/" class="btn btn-ghost">Clear</a>
+                        <% } %>
+                    </div>
+                </form>
+                <% if (q) { %>
+                    <p class="result-info">
+                        <%= todos.length %> result<%= todos.length === 1 ? "" : "s" %> for "<strong><%= q %></strong>"
+                    </p>
+                <% } %>
+            </section>
+
+            <p class="count"><%= todos.length %> todo<%= todos.length === 1 ? "" : "s" %> shown</p>
+        </aside>
+
+        <!-- Timeline of todos -->
+        <main class="timeline">
+            <% todos.forEach(t => { %>
+            <article class="entry">
+                <div class="stamp">
+                    <time class="local-dt" datetime="<%= new Date(t.date).toISOString() %>">
+                        <span class="d"><%= new Date(t.date).toISOString().slice(0, 10) %></span>
+                        <span class="t"></span>
+                    </time>
+                </div>
+                <span class="node"></span>
+                <div class="todo">
+                    <h3><%= t.title %></h3>
+                    <p class="description"><%= t.description %></p>
+                    <div class="actions">
+                        <button class="btn btn-edit" data-id="<%= t._id %>" onclick="update(this.dataset.id)">Edit</button>
+                        <button class="btn btn-danger" data-id="<%= t._id %>" onclick="remove(this.dataset.id)">Remove</button>
+                    </div>
+                </div>
+            </article>
+            <% }) %>
+
+            <% if (todos.length === 0) { %>
+                <p class="empty"><%= q ? "No todos match your search." : "No todos yet. Add your first one!" %></p>
+            <% } %>
+        </main>
     </div>
 
-    <div class="todo-container">
-        <% todos.forEach(t => { %>
-            <div class="todo">
-                <h3><%= t.title %></h3>
-                <p><%= t.description %></p>
-                <p><%= t.date %></p>
-
-                <button onclick='update(<%- JSON.stringify(t) %>)'>Edit</button>
-                <button onclick="remove('<%= t._id %>')">Remove</button>
+    <!-- Edit modal -->
+    <div class="update-todo" onclick="if (event.target === this) closeUpdateBox()">
+        <form id="update-form" method="post">
+            <h2>Edit todo</h2>
+            <input type="text" name="title" placeholder="Title" required>
+            <textarea name="description" placeholder="Description" rows="5"></textarea>
+            <p class="date" id="update-date"></p>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Update</button>
+                <button type="button" class="btn btn-ghost" onclick="closeUpdateBox()">Close</button>
             </div>
-        <% }) %>
+        </form>
     </div>
 
-    <div class="update-todo"></div>
+    <!-- todos as JSON (escaped so it can't break out of the script tag) -->
+    <script id="todos-data" type="application/json"><%- JSON.stringify(todos).replace(/</g, "\\u003c") %></script>
 
     <script>
-        const searchInput = document.getElementById("searchInput");
+        const todos = JSON.parse(document.getElementById("todos-data").textContent);
+        const updateTodoContainer = document.querySelector(".update-todo");
+        const updateForm = document.getElementById("update-form");
 
-        searchInput.addEventListener("input", function () {
-            const searchValue = this.value.toLowerCase().trim();
-            const todoItems = document.querySelectorAll(".todo");
+        // ----- date & time come from the user's system (local timezone) -----
+        const dateOpts = { day: "numeric", month: "short", year: "numeric" };
+        const timeOpts = { hour: "numeric", minute: "2-digit" };
 
-            todoItems.forEach(todo => {
-                const title = todo.querySelector("h3").textContent.toLowerCase();
-                const description = todo.querySelector("p").textContent.toLowerCase();
+        function formatDate(d) { return new Date(d).toLocaleDateString(undefined, dateOpts); }
+        function formatTime(d) { return new Date(d).toLocaleTimeString(undefined, timeOpts); }
 
-                if (title.includes(searchValue) || description.includes(searchValue)) {
-                    todo.style.display = "";
-                } else {
-                    todo.style.display = "none";
-                }
-            });
+        document.querySelectorAll("time.local-dt").forEach((el) => {
+            const iso = el.getAttribute("datetime");
+            el.querySelector(".d").textContent = formatDate(iso);
+            el.querySelector(".t").textContent = formatTime(iso);
         });
 
-        const updateTodoContainer = document.querySelector(".update-todo");
+        // live clock in the navbar
+        function tick() {
+            const now = new Date();
+            document.getElementById("clock-date").textContent = now.toLocaleDateString(undefined, {
+                weekday: "short", day: "numeric", month: "short", year: "numeric",
+            });
+            document.getElementById("clock-time").textContent = now.toLocaleTimeString();
+        }
+        tick();
+        setInterval(tick, 1000);
 
-        function update({_id, title, description, date}) {
-            const formHtml = `
-                <form action="/todo/${_id}" method="post">
-                    <input type="text" name="title" value="${title}" placeholder="title">
-                    <textarea name="description" placeholder="description" rows="5" cols="40">${description}</textarea>
-                    <p>${date}</p>
-                    <input type="submit" value="Update">
-                </form>
-                <button onclick="closeUpdateBox()">Close</button>
-            `;
+        // ----- edit / remove -----
+        function update(id) {
+            const todo = todos.find((t) => t._id === id);
+            if (!todo) return;
 
-            updateTodoContainer.innerHTML = formHtml;
+            updateForm.action = `/todo/${id}`;
+            updateForm.elements.title.value = todo.title;
+            updateForm.elements.description.value = todo.description;
+            document.getElementById("update-date").textContent =
+                "Created: " + formatDate(todo.date) + ", " + formatTime(todo.date);
             updateTodoContainer.style.display = "flex";
         }
 
@@ -76,15 +134,14 @@
         }
 
         async function remove(id) {
-            const res = await fetch(`/todo/${id}`, {
-                method: "DELETE"
-            });
+            if (!confirm("Delete this todo?")) return;
+
+            const res = await fetch(`/todo/${id}`, { method: "DELETE" });
 
             if (res.ok) {
-                window.location.reload();
+                window.location.reload(); // Reloads the updated list from GET /
             }
         }
     </script>
-
 </body>
 </html>
